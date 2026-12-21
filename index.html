@@ -77,6 +77,7 @@
     .cloud-status { grid-column: 1 / -1; min-height: 16px; color: var(--muted); font-size: 11px; line-height: 1.4; }
     .cloud-status.error { color: #a34f47; }
     .cloud-status.success { color: var(--green-dark); }
+    .owner-count { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 10px; color: var(--ink-soft); font-size: 12px; font-weight: 750; }
     .timer-panel { margin: 0 0 17px; padding: 20px 22px; }
     .timer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
     .timer-head h2 { margin: 5px 0 0; font-size: 18px; letter-spacing: -.035em; }
@@ -308,6 +309,7 @@
           </form>
           <div id="cloud-account" class="cloud-account" hidden><span id="cloud-user" class="cloud-user"></span><button id="sync-now-btn" class="auth-btn" type="button">Sync now</button><button id="sign-out-btn" class="auth-btn" type="button">Sign out</button></div>
           <div id="cloud-status" class="cloud-status" role="status" aria-live="polite">Not signed in · this device only</div>
+          <div id="owner-count" class="owner-count" hidden><span id="owner-count-value" aria-live="polite"></span><button id="owner-count-refresh" class="auth-btn" type="button">Refresh count</button></div>
         </div>
       </section>
 
@@ -642,7 +644,7 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./cloud-config.js"></script>
-  <script src="./cloud-sync.js"></script>
+  <script src="./cloud-sync.js?v=owner-count-1"></script>
   <script src="./auto-tracker.js"></script>
 </body>
 </html>

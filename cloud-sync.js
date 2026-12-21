@@ -14,6 +14,9 @@
   const resetButton = $('reset-password-btn');
   const syncButton = $('sync-now-btn');
   const signOutButton = $('sign-out-btn');
+  const ownerCountPanel = $('owner-count');
+  const ownerCountValue = $('owner-count-value');
+  const ownerCountRefresh = $('owner-count-refresh');
 
   function setStatus(message, kind = '') {
     statusEl.textContent = message;
@@ -23,6 +26,8 @@
   function showSignedOut() {
     authForm.hidden = false;
     accountPanel.hidden = true;
+    if (ownerCountPanel) ownerCountPanel.hidden = true;
+    if (ownerCountValue) ownerCountValue.textContent = '';
     signInButton.textContent = 'Sign in';
     signInButton.hidden = false;
     createButton.hidden = false;
@@ -78,6 +83,27 @@
   let localChangeRevision = 0;
   let syncPending = false;
   let pendingSyncAccountId = null;
+  let ownerCountRequest = 0;
+
+  function clearOwnerCount() {
+    ownerCountRequest += 1;
+    if (ownerCountPanel) ownerCountPanel.hidden = true;
+    if (ownerCountValue) ownerCountValue.textContent = '';
+  }
+  async function loadOwnerCount() {
+    if (!currentUser || recoveringPassword || !ownerCountPanel || !ownerCountValue) return;
+    const uid = currentUser.id;
+    const requestId = ++ownerCountRequest;
+    try {
+      const { data, error } = await client.rpc('milemarker_owner_registered_user_count_v1');
+      if (requestId !== ownerCountRequest || !currentUser || currentUser.id !== uid || recoveringPassword) return;
+      if (error || !Number.isSafeInteger(data) || data < 0) { clearOwnerCount(); return; }
+      ownerCountValue.textContent = `Registered users: ${data}`;
+      ownerCountPanel.hidden = false;
+    } catch (_) {
+      if (requestId === ownerCountRequest) clearOwnerCount();
+    }
+  }
 
   const tombstonesKey = (uid) => `milemarker-cloud-tombstones:${uid}`;
   const clearAtKey = (uid) => `milemarker-cloud-clear-at:${uid}`;
@@ -279,6 +305,7 @@
     app.activateAccount(nextUser.id);
     showSignedIn(nextUser.email);
     setStatus('Loading your cloud drive log…');
+    loadOwnerCount();
     try {
       await syncCloud();
     } catch (error) {
@@ -293,6 +320,7 @@
     if (nextId === activeAccountId) { currentUser = nextUser; return; }
     const transitionId = ++transitionCounter;
     currentUser = nextUser;
+    clearOwnerCount();
     cloudReady = false;
     if (!nextUser) {
       activeAccountId = null;
@@ -377,8 +405,10 @@
   });
 
   syncButton.addEventListener('click', () => syncCloud().catch((error) => setStatus(`Saved on this device; cloud sync failed: ${errorText(error)}`, 'error')));
+  if (ownerCountRefresh) ownerCountRefresh.addEventListener('click', loadOwnerCount);
   signOutButton.addEventListener('click', async () => {
     setBusy(true);
+    clearOwnerCount();
     try {
       const { error } = await client.auth.signOut();
       if (error) throw error;
@@ -409,6 +439,7 @@
     const nextUser = session && session.user ? session.user : null;
     if (event === 'PASSWORD_RECOVERY') {
       recoveringPassword = true;
+      clearOwnerCount();
       currentUser = nextUser;
       setRecoveryMode(true);
       authForm.hidden = false;
