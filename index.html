@@ -38,6 +38,9 @@
     .brand-mark svg { width: 23px; height: 23px; }
     .top-meta { display: flex; align-items: center; gap: 9px; color: var(--muted); font-size: 13px; font-weight: 650; }
     .co-badge { padding: 7px 11px; border: 1px solid #d7e1d8; background: #fff; border-radius: 999px; color: var(--ink-soft); }
+    .account-link { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 15px; border-radius: 12px; background: var(--green); color: #fff; font-size: 13px; font-weight: 800; text-decoration: none; white-space: nowrap; }
+    .account-link:hover { background: var(--green-dark); }
+    .account-link:focus-visible { outline: 3px solid #6cae83; outline-offset: 3px; }
     .hero { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 30px; min-height: 230px; padding: 34px 42px; border-radius: 27px; background: linear-gradient(115deg, #183d35 0%, #245b48 58%, #34785a 100%); color: #fff; box-shadow: var(--shadow); }
     .hero::before, .hero::after { content: ""; position: absolute; pointer-events: none; }
     .hero::before { right: -22px; bottom: -100px; width: 410px; height: 250px; opacity: .26; background: #a9d27d; clip-path: polygon(0 100%, 0 65%, 20% 36%, 31% 56%, 54% 14%, 70% 43%, 84% 24%, 100% 64%, 100% 100%); }
@@ -54,7 +57,7 @@
     .notice-icon { display: grid; place-items: center; width: 23px; height: 23px; border: 1.5px solid #a5753c; border-radius: 50%; font-size: 14px; font-weight: 850; }
     .notice strong { color: #553716; }
     .notice a { font-weight: 750; white-space: nowrap; }
-    .auth-panel { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 24px; margin: 0 0 26px; padding: 19px 21px; border: 1px solid var(--line); border-radius: 19px; background: #fff; }
+    .auth-panel { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: 24px; margin: 18px 0 26px; padding: 19px 21px; border: 1px solid var(--line); border-radius: 19px; background: #fff; scroll-margin-top: 12px; }
     .auth-copy h2 { margin: 0; font-size: 16px; letter-spacing: -.03em; }
     .auth-copy p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
     .auth-note { margin-top: 8px; color: #8b6b3e; font-size: 11px; line-height: 1.45; }
@@ -211,7 +214,8 @@
       .brand { font-size: 17px; }
       .brand-mark { width: 35px; height: 35px; border-radius: 11px; }
       .top-meta { font-size: 11px; }
-      .co-badge { padding: 6px 9px; }
+      .co-badge { display: none; }
+      .account-link { padding: 0 10px; font-size: 12px; }
       .hero { display: block; padding: 25px 22px; border-radius: 21px; }
       .hero::before { right: -145px; bottom: -125px; }
       .hero::after { right: -135px; bottom: -120px; }
@@ -248,7 +252,7 @@
       .topbar { padding: 0 0 12px; }
       .brand { font-size: 16px; }
       .brand-mark { width: 30px; height: 30px; background: #183d35 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .hero, .notice, .auth-panel, .timer-panel, .goal-toggle, .form-panel, .tools, .delete-btn, .legal-footer, .hero-cta { display: none !important; }
+      .hero, .notice, .auth-panel, .timer-panel, .goal-toggle, .form-panel, .tools, .delete-btn, .legal-footer, .hero-cta, .account-link { display: none !important; }
       .section-heading { margin: 0 0 10px; }
       .section-heading h2 { font-size: 18px; }
       .dashboard { grid-template-columns: 1.2fr .8fr; gap: 10px; }
@@ -277,7 +281,7 @@
         <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18c2.6-4.8 4.7-7.2 7-7.2 2.7 0 3.2 3.8 5.7 3.8 1.1 0 2.1-.6 3.3-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16.7 12.4 20 12l-.3 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="6" r="2" fill="currentColor"/></svg></span>
         Milemarker
       </a>
-      <div class="top-meta"><span class="co-badge">Colorado drive log</span></div>
+      <div class="top-meta"><span class="co-badge">Colorado drive log</span><a class="account-link" href="#account">Log in / Sign up</a></div>
     </header>
 
     <main id="top">
@@ -288,6 +292,23 @@
           <p>Keep your Colorado practice hours organized, with separate day and night totals and a clear view of what’s left.</p>
         </div>
         <a class="hero-cta" href="#add-drive">Log a drive <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+      </section>
+
+      <section id="account" class="auth-panel" aria-labelledby="cloud-title">
+        <div class="auth-copy">
+          <h2 id="cloud-title">Log in or create an account</h2>
+          <p>Use an email account to keep your drive log available on your phone and computer. Your log stays on this device unless you sign in.</p>
+          <p id="cloud-config-warning" class="auth-note">Cloud login needs a connected Supabase project. Until it’s connected, the tracker continues to save locally.</p>
+        </div>
+        <div>
+          <form id="auth-form" class="auth-form">
+            <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" placeholder="you@example.com" required></div>
+            <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
+            <div class="auth-actions"><button id="sign-in-btn" class="auth-btn primary" type="button">Sign in</button><button id="create-account-btn" class="auth-btn" type="button">Create account</button><button id="reset-password-btn" class="auth-btn" type="button">Reset password</button></div>
+          </form>
+          <div id="cloud-account" class="cloud-account" hidden><span id="cloud-user" class="cloud-user"></span><button id="sync-now-btn" class="auth-btn" type="button">Sync now</button><button id="sign-out-btn" class="auth-btn" type="button">Sign out</button></div>
+          <div id="cloud-status" class="cloud-status" role="status" aria-live="polite">Not signed in · this device only</div>
+        </div>
       </section>
 
       <aside class="notice" aria-label="Colorado requirement note">
@@ -318,23 +339,6 @@
         </div>
         <p class="timer-note">The timer counts elapsed time; it does not detect car movement. Auto mode uses one location reading at start to calculate local sunrise/sunset, then switches categories at those times. It does not track your route or send your coordinates to a server; the schedule stays in this browser. If location is unavailable, choose Day or Night for manual mode. Colorado’s DMV log requires day/night totals but does not define exact clock boundaries, so confirm what counts with your supervising adult.</p>
         <div id="timer-status" class="timer-status" role="status" aria-live="polite"></div>
-      </section>
-
-      <section class="auth-panel" aria-labelledby="cloud-title">
-        <div class="auth-copy">
-          <h2 id="cloud-title">Sync across your devices</h2>
-          <p>Use an email account to keep your drive log available on your phone and computer. Your log stays on this device unless you sign in.</p>
-          <p id="cloud-config-warning" class="auth-note">Cloud login needs a connected Supabase project. Until it’s connected, the tracker continues to save locally.</p>
-        </div>
-        <div>
-          <form id="auth-form" class="auth-form">
-            <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" placeholder="you@example.com" required></div>
-            <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
-            <div class="auth-actions"><button id="sign-in-btn" class="auth-btn primary" type="button">Sign in</button><button id="create-account-btn" class="auth-btn" type="button">Create account</button><button id="reset-password-btn" class="auth-btn" type="button">Reset password</button></div>
-          </form>
-          <div id="cloud-account" class="cloud-account" hidden><span id="cloud-user" class="cloud-user"></span><button id="sync-now-btn" class="auth-btn" type="button">Sync now</button><button id="sign-out-btn" class="auth-btn" type="button">Sign out</button></div>
-          <div id="cloud-status" class="cloud-status" role="status" aria-live="polite">Not signed in · this device only</div>
-        </div>
       </section>
 
       <section aria-labelledby="progress-title">
