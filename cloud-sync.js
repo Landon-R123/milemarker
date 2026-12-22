@@ -52,7 +52,31 @@
   function errorText(error) { return error && error.message ? error.message : 'Please try again.'; }
   // Auth providers append their own fragment; a page anchor would produce ##
   // and prevent the client from recognizing the returned session.
-  const authRedirectUrl = () => `${window.location.origin}${window.location.pathname}`;
+  const authRedirectUrl = () => new URL('.', window.location.href).href;
+  const recoveryRedirectUrl = () => `${authRedirectUrl()}?mode=recovery`;
+  const initialUrl = new URL(window.location.href);
+  const initialHash = new URLSearchParams(initialUrl.hash.slice(1));
+  const resetLinkError = initialHash.has('error') || initialUrl.searchParams.has('error');
+  const recoveryReturn = initialUrl.searchParams.get('mode') === 'recovery' ||
+    initialHash.get('type') === 'recovery' ||
+    initialHash.get('error_code') === 'otp_expired';
+  const recoveryStorageKey = 'milemarker-password-recovery-user';
+  function recoveryUserId() {
+    try { return window.sessionStorage.getItem(recoveryStorageKey); } catch (_) { return null; }
+  }
+  function rememberRecoveryUser(uid) {
+    try {
+      if (uid) window.sessionStorage.setItem(recoveryStorageKey, uid);
+      else window.sessionStorage.removeItem(recoveryStorageKey);
+    } catch (_) { /* Recovery still works until the page is reloaded. */ }
+  }
+  function cleanRecoveryUrl(keepRecoveryMode) {
+    try { window.history.replaceState(null, '', `${window.location.pathname}${keepRecoveryMode ? '?mode=recovery' : '#account'}`); } catch (_) { /* URL cleanup is best effort. */ }
+  }
+  function showAccountSection() {
+    const section = $('account');
+    if (section && typeof section.scrollIntoView === 'function') section.scrollIntoView({ block: 'start' });
+  }
 
   if (!configured) {
     authForm.hidden = true;
@@ -73,7 +97,9 @@
   });
   let currentUser = null;
   let activeAccountId = null;
-  let recoveringPassword = false;
+  let recoveringPassword = recoveryReturn;
+  let recoveryReady = false;
+  let recoveryAccountId = null;
   let syncing = false;
   let syncRequested = false;
   let cloudReady = false;
@@ -340,14 +366,67 @@
   function setRecoveryMode(enabled) {
     const emailInput = $('auth-email');
     const passwordInput = $('auth-password');
+    const passwordLabel = $('auth-password-label');
+    const title = $('cloud-title');
+    const intro = $('cloud-intro');
     emailInput.required = !enabled;
+    if (emailInput.parentElement) emailInput.parentElement.hidden = enabled;
     passwordInput.required = true;
     emailInput.autocomplete = enabled ? 'username' : 'email';
     passwordInput.autocomplete = enabled ? 'new-password' : 'current-password';
+    passwordInput.placeholder = enabled ? 'Choose a new password' : 'Your password';
+    if (passwordLabel) passwordLabel.textContent = enabled ? 'New password' : 'Password';
+    if (title) title.textContent = enabled ? 'Set a new password' : 'Log in or create an account';
+    if (intro) intro.textContent = enabled ? 'Choose a new password for your Milemarker account.' : 'Use an email account to keep your drive log available on your phone and computer. Your log stays on this device unless you sign in.';
+  }
+  function enterRecoveryMode(user) {
+    if (!user || !user.id) return;
+    ++transitionCounter;
+    recoveringPassword = true;
+    recoveryReady = true;
+    recoveryAccountId = user.id;
+    cloudReady = false;
+    currentUser = user;
+    clearOwnerCount();
+    rememberRecoveryUser(user.id);
+    setRecoveryMode(true);
+    authForm.hidden = false;
+    accountPanel.hidden = true;
+    signInButton.hidden = false;
+    signInButton.disabled = false;
+    signInButton.textContent = 'Save new password';
+    createButton.hidden = true;
+    resetButton.hidden = true;
+    setStatus('Enter a new password, then save it.');
+    cleanRecoveryUrl(true);
+    showAccountSection();
+  }
+  function showInvalidRecoveryLink() {
+    if (!recoveringPassword || recoveryReady) return;
+    ++transitionCounter;
+    recoveringPassword = false;
+    recoveryAccountId = null;
+    currentUser = null;
+    activeAccountId = null;
+    cloudReady = false;
+    clearOwnerCount();
+    rememberRecoveryUser(null);
+    setRecoveryMode(false);
+    showSignedOut();
+    setBusy(false);
+    setStatus('This link is invalid or expired. Enter your email and request a new reset link.', 'error');
+    cleanRecoveryUrl(false);
+    showAccountSection();
   }
 
   signInButton.addEventListener('click', async () => {
     if (recoveringPassword) {
+      if (!recoveryReady) { setStatus('Checking your reset link. Please wait.'); return; }
+      if (!currentUser || currentUser.id !== recoveryAccountId) {
+        recoveryReady = false;
+        showInvalidRecoveryLink();
+        return;
+      }
       const password = $('auth-password').value;
       if (!password) { setStatus('Enter your new password.', 'error'); return; }
       setBusy(true);
@@ -355,13 +434,19 @@
         const { data, error } = await client.auth.updateUser({ password });
         if (error) throw error;
         recoveringPassword = false;
+        recoveryReady = false;
+        recoveryAccountId = null;
+        rememberRecoveryUser(null);
+        const recoveredUser = data.user || currentUser;
         activeAccountId = null;
         currentUser = null;
         setRecoveryMode(false);
         showSignedOut();
         $('auth-password').value = '';
+        cleanRecoveryUrl(false);
         setStatus('Password updated. Signing in and syncing…', 'success');
-        handleSession(data.user || currentUser);
+        handleSession(recoveredUser);
+        showAccountSection();
       } catch (error) { setStatus(errorText(error), 'error'); }
       finally { setBusy(false); }
       return;
@@ -397,7 +482,7 @@
     if (!email) { setStatus('Enter your email first so we can send a reset link.', 'error'); return; }
     setBusy(true);
     try {
-      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: authRedirectUrl() });
+      const { error } = await client.auth.resetPasswordForEmail(email, { redirectTo: recoveryRedirectUrl() });
       if (error) throw error;
       setStatus('If that address has an account, a password-reset link is on its way.', 'success');
     } catch (error) { setStatus(errorText(error), 'error'); }
@@ -435,24 +520,40 @@
     if (document.visibilityState === 'visible') retryPendingSync();
   });
 
+  if (recoveringPassword) {
+    setRecoveryMode(true);
+    authForm.hidden = false;
+    accountPanel.hidden = true;
+    signInButton.textContent = 'Save new password';
+    signInButton.disabled = true;
+    createButton.hidden = true;
+    resetButton.hidden = true;
+    setStatus('Checking your password-reset link…');
+    showAccountSection();
+  }
   client.auth.onAuthStateChange((event, session) => {
     const nextUser = session && session.user ? session.user : null;
     if (event === 'PASSWORD_RECOVERY') {
-      recoveringPassword = true;
-      clearOwnerCount();
-      currentUser = nextUser;
-      setRecoveryMode(true);
-      authForm.hidden = false;
-      accountPanel.hidden = true;
-      signInButton.hidden = false;
-      signInButton.textContent = 'Save new password';
-      createButton.hidden = true;
-      resetButton.hidden = true;
-      setStatus('Enter a new password, then save it.');
+      enterRecoveryMode(nextUser);
+      return;
+    }
+    if (recoveringPassword) {
+      if (recoveryReady && (!nextUser || nextUser.id !== recoveryAccountId)) {
+        recoveryReady = false;
+        showInvalidRecoveryLink();
+      } else currentUser = nextUser;
+      return;
     }
     setTimeout(() => handleSession(nextUser), 0);
   });
   client.auth.getSession().then(({ data, error }) => {
+    if (recoveringPassword) {
+      const user = data && data.session && data.session.user;
+      if (error || resetLinkError) showInvalidRecoveryLink();
+      else if (!recoveryReady && user && recoveryUserId() === user.id) enterRecoveryMode(user);
+      else if (!recoveryReady) setTimeout(showInvalidRecoveryLink, 3000);
+      return;
+    }
     if (error) setStatus(`Could not restore your sign-in: ${errorText(error)}`, 'error');
     else handleSession(data.session && data.session.user ? data.session.user : null);
   });

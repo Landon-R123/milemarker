@@ -295,16 +295,16 @@
         <a class="hero-cta" href="#add-drive">Log a drive <svg viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </section>
 
-      <section id="account" class="auth-panel" aria-labelledby="cloud-title">
+      <section id="account" class="auth-panel" aria-labelledby="cloud-title" tabindex="-1">
         <div class="auth-copy">
           <h2 id="cloud-title">Log in or create an account</h2>
-          <p>Use an email account to keep your drive log available on your phone and computer. Your log stays on this device unless you sign in.</p>
+          <p id="cloud-intro">Use an email account to keep your drive log available on your phone and computer. Your log stays on this device unless you sign in.</p>
           <p id="cloud-config-warning" class="auth-note">Cloud login needs a connected Supabase project. Until it’s connected, the tracker continues to save locally.</p>
         </div>
         <div>
           <form id="auth-form" class="auth-form">
             <div class="auth-field"><label for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="username" placeholder="you@example.com" required></div>
-            <div class="auth-field"><label for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
+            <div class="auth-field"><label id="auth-password-label" for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" placeholder="Your password" required></div>
             <div class="auth-actions"><button id="sign-in-btn" class="auth-btn primary" type="button">Sign in</button><button id="create-account-btn" class="auth-btn" type="button">Create account</button><button id="reset-password-btn" class="auth-btn" type="button">Reset password</button></div>
           </form>
           <div id="cloud-account" class="cloud-account" hidden><span id="cloud-user" class="cloud-user"></span><button id="sync-now-btn" class="auth-btn" type="button">Sync now</button><button id="sign-out-btn" class="auth-btn" type="button">Sign out</button></div>
@@ -644,7 +644,7 @@
   </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./cloud-config.js"></script>
-  <script src="./cloud-sync.js?v=owner-count-1"></script>
+  <script src="./cloud-sync.js?v=recovery-2"></script>
   <script src="./auto-tracker.js"></script>
 </body>
 </html>
